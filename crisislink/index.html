@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CrisisLink — Humanitarian disaster relief coordination platform for Beneficiaries, Volunteers, and NGOs. Real-time, AI-powered, multi-stakeholder crisis response.">
+  <title>CrisisLink — Humanitarian Coordination Platform</title>
+
+  <!-- Leaflet.js Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- CrisisLink Styles -->
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     TOP NAVIGATION
+═══════════════════════════════════════════════════════ -->
+<nav id="main-nav">
+  <div class="nav-logo">
+    <div class="nav-logo-icon">🆘</div>
+    <span class="nav-logo-text">CrisisLink</span>
+    <span class="nav-logo-badge">V1</span>
+  </div>
+
+  <div class="nav-role-tabs">
+    <button class="nav-tab" data-portal="beneficiary">
+      <span class="tab-icon">🙏</span>
+      <span class="tab-label">Beneficiary</span>
+    </button>
+    <button class="nav-tab" data-portal="volunteer">
+      <span class="tab-icon">🦺</span>
+      <span class="tab-label">Volunteer</span>
+    </button>
+    <button class="nav-tab" data-portal="ngo">
+      <span class="tab-icon">🏢</span>
+      <span class="tab-label">NGO Command</span>
+    </button>
+    <button class="nav-tab" data-portal="intelligence">
+      <span class="tab-icon">🧠</span>
+      <span class="tab-label">Intelligence</span>
+    </button>
+    <button class="nav-tab" data-portal="history">
+      <span class="tab-icon">📚</span>
+      <span class="tab-label">History</span>
+    </button>
+  </div>
+
+  <!-- IST Live Clock -->
+  <div id="ist-clock" style="display:flex;flex-direction:column;align-items:center;padding:0 16px;border-left:1px solid rgba(255,255,255,0.08);border-right:1px solid rgba(255,255,255,0.08)">
+    <span id="ist-time" style="font-size:16px;font-weight:800;font-family:monospace;color:var(--accent);letter-spacing:1px">--:--:--</span>
+    <span id="ist-date" style="font-size:10px;color:var(--text-muted);margin-top:1px;white-space:nowrap">Loading...</span>
+  </div>
+
+  <!-- Notification Bell -->
+  <div style="position:relative;padding:0 8px">
+    <button id="notif-bell-btn" onclick="toggleNotifDrawer()" style="background:transparent;border:none;color:var(--text-secondary);font-size:22px;cursor:pointer;position:relative;padding:6px 8px;border-radius:10px;transition:background .2s" onmouseover="this.style.background='rgba(255,255,255,0.06)'" onmouseout="this.style.background='transparent'" title="Notifications">
+      🔔
+      <span id="notif-badge" class="hidden" style="position:absolute;top:2px;right:2px;background:var(--danger);color:white;border-radius:12px;min-width:18px;height:18px;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px;pointer-events:none">0</span>
+    </button>
+  </div>
+
+  <div class="nav-live-stats">
+    <div class="live-stat">
+      <span class="live-stat-value" id="stat-requests">247</span>
+      <span class="live-stat-label">Requests</span>
+    </div>
+    <div class="live-stat">
+      <span class="live-stat-value" id="stat-volunteers">4</span>
+      <span class="live-stat-label" title="41 total field volunteers network-wide">App Users</span>
+    </div>
+    <div class="live-stat">
+      <span class="live-stat-value" id="stat-deliveries">189</span>
+      <span class="live-stat-label">Delivered</span>
+    </div>
+    <div class="live-indicator">
+      <div class="live-dot"></div>
+      <span>LIVE</span>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════
+     MAIN APP
+═══════════════════════════════════════════════════════ -->
+<main id="app-main">
+
+<!-- ════════════════════════════════════
+     PORTAL 1: BENEFICIARY
+════════════════════════════════════ -->
+<section id="portal-beneficiary" class="portal">
+  <div class="portal-header">
+    <h1 class="portal-title">Beneficiary <span>Help Portal</span></h1>
+    <p class="portal-subtitle">Request aid via IVR call or SMS — no smartphone or internet needed</p>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="grid-4 mb-lg" id="ben-stats"></div>
+
+  <div class="grid-2">
+    <!-- Left: IVR Form -->
+    <div>
+      <div id="ben-ivr-form"></div>
+    </div>
+
+    <!-- Right: Status + Request List -->
+    <div class="flex flex-col gap-lg">
+      <!-- Active Status -->
+      <div id="ben-active-status"></div>
+
+      <!-- Request List -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">📋</span> Your Requests</span>
+          <span class="badge badge-info">Real-time</span>
+        </div>
+        <div class="card-body scrollable" style="max-height:380px;padding:12px" id="ben-requests"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════
+     PORTAL 2: VOLUNTEER
+════════════════════════════════════ -->
+<section id="portal-volunteer" class="portal">
+  <div class="portal-header">
+    <h1 class="portal-title">Volunteer <span>Mission App</span></h1>
+    <p class="portal-subtitle">AI-prioritized missions, live safety routing, fatigue management</p>
+  </div>
+
+  <!-- Volunteer Switcher -->
+  <div id="vol-switcher"></div>
+
+  <!-- Volunteer Header + SOS -->
+  <div id="vol-header"></div>
+
+  <div class="grid-2" style="gap:20px">
+    <!-- Left Column -->
+    <div class="flex flex-col gap-lg">
+
+      <!-- Mission Board -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">📋</span> Priority Mission Board</span>
+          <button class="btn btn-ghost btn-sm" onclick="openSupportModal()">💬 Support</button>
+        </div>
+        <div class="card-body scrollable" style="max-height:420px" id="vol-missions"></div>
+      </div>
+
+      <!-- Fatigue Dashboard -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">⚡</span> Fatigue & Energy Tracker</span>
+        </div>
+        <div class="card-body" id="vol-fatigue"></div>
+      </div>
+
+    </div>
+
+    <!-- Right Column -->
+    <div class="flex flex-col gap-lg">
+
+      <!-- Map with Safe Routes -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">🗺️</span> Safest Viable Route Map</span>
+          <span class="badge badge-warning">Live Hazards</span>
+        </div>
+        <div class="map-container" id="vol-map" style="height:300px">
+          <div id="vol-map-container" style="height:100%;width:100%"></div>
+          <div class="map-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#3498DB"></div>Flood zone</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#E74C3C"></div>Unsafe/Riot</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#F39C12"></div>Blockage</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#27AE60"></div>You</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Expense Wallet -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">💰</span> Expense Wallet</span>
+          <span class="badge badge-success">UPI Ready</span>
+        </div>
+        <div class="card-body" id="vol-expenses"></div>
+      </div>
+
+      <!-- Reputation -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">🏅</span> Reputation & Leaderboard</span>
+        </div>
+        <div class="card-body" id="vol-reputation"></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════
+     PORTAL 3: NGO COMMAND CENTER
+════════════════════════════════════ -->
+<section id="portal-ngo" class="portal">
+  <div class="portal-header">
+    <h1 class="portal-title">NGO <span>Command Center</span></h1>
+    <p class="portal-subtitle">Shared radar, fraud detection, donor transparency, fleet & inventory</p>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="grid-4 mb-lg" id="ngo-stats"></div>
+
+  <div class="grid-2" style="gap:20px">
+    <!-- Left Column -->
+    <div class="flex flex-col gap-lg">
+
+      <!-- Shared Radar Map -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">📡</span> Cross-NGO Shared Radar</span>
+          <span class="badge badge-info">3 NGOs Active</span>
+        </div>
+        <div class="map-container" style="height:320px">
+          <div id="ngo-map-container" style="height:100%;width:100%"></div>
+          <div class="map-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#FF6B35;border-radius:50%"></div>ReliefIndia</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#4ECDC4;border-radius:50%"></div>HelpFirst</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#9B59B6;border-radius:50%"></div>CareForAll</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#E74C3C"></div>Hazard</div>
+          </div>
+        </div>
+        <div class="card-body" style="padding:12px">
+          <div style="background:rgba(78,205,196,0.08);border:1px solid rgba(78,205,196,0.2);border-radius:10px;padding:10px;font-size:12px;color:var(--text-secondary)">
+            ✅ <strong>No coverage overlap detected</strong> — Zone D (Kurla) is <span style="color:var(--warning)">currently uncovered</span>. Recommend NGO assignment.
+          </div>
+        </div>
+      </div>
+
+      <!-- Fraud Alerts -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">🚨</span> Fraud & Anomaly Detection</span>
+          <span class="badge badge-critical">3 Active Flags</span>
+        </div>
+        <div class="card-body scrollable" style="max-height:320px" id="ngo-fraud"></div>
+      </div>
+
+      <!-- Cross-NGO Collaboration -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">🤝</span> Cross-NGO Collaboration</span>
+          <span class="badge badge-success">3 Online</span>
+        </div>
+        <div class="card-body" id="ngo-collab"></div>
+      </div>
+
+    </div>
+
+    <!-- Right Column -->
+    <div class="flex flex-col gap-lg">
+
+      <!-- Donor Portal -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">💎</span> Real-Time Donor Portal</span>
+          <span class="badge badge-success">Transparent</span>
+        </div>
+        <div class="card-body scrollable" style="max-height:400px" id="ngo-donors"></div>
+      </div>
+
+      <!-- Fleet & Inventory -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">🚛</span> Fleet & Inventory Synergy</span>
+        </div>
+        <div class="card-body" id="ngo-fleet"></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════
+     PORTAL 4: INTELLIGENCE HUB
+════════════════════════════════════ -->
+<section id="portal-intelligence" class="portal">
+  <div class="portal-header">
+    <h1 class="portal-title">Intelligence <span>Hub</span></h1>
+    <p class="portal-subtitle">Truth control, priority engine, predictions, volunteer management, offline fallback</p>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="grid-2 mb-lg">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="icon">📈</span> Request & Delivery Trend</span>
+        <span class="badge badge-info">Today</span>
+      </div>
+      <div class="card-body" style="height:200px"><canvas id="chart-requests"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="icon">🥧</span> Resource Allocation</span>
+      </div>
+      <div class="card-body" style="height:200px"><canvas id="chart-resources"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="gap:20px">
+    <!-- Left Column -->
+    <div class="flex flex-col gap-lg">
+
+      <!-- Truth Control -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">🔍</span> Truth Control Engine</span>
+          <span class="badge badge-purple">Multi-Source</span>
+        </div>
+        <div class="card-body scrollable" style="max-height:360px" id="intel-truth"></div>
+      </div>
+
+      <!-- Priority Engine -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">⚡</span> Priority Triage Engine</span>
+          <span class="badge badge-critical">AI Ranked</span>
+        </div>
+        <div class="card-body scrollable" style="max-height:320px" id="intel-priority"></div>
+      </div>
+
+      <!-- Feedback Loop -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">🔁</span> Ground Feedback Loop</span>
+          <span class="badge badge-success">24 Responses</span>
+        </div>
+        <div class="card-body" id="intel-feedback"></div>
+      </div>
+
+    </div>
+
+    <!-- Right Column -->
+    <div class="flex flex-col gap-lg">
+
+      <!-- Predictions -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">🔮</span> Predictive Analytics</span>
+          <span class="badge badge-warning">3 Signals</span>
+        </div>
+        <div class="card-body scrollable" style="max-height:340px" id="intel-predictions"></div>
+      </div>
+
+      <!-- Last Mile -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">🛣️</span> Last-Mile Constraints</span>
+          <span class="badge badge-critical">4 Hazards</span>
+        </div>
+        <div class="card-body" id="intel-lastmile"></div>
+      </div>
+
+      <!-- Volunteer Strength -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">💪</span> Volunteer Strength Manager</span>
+        </div>
+        <div class="card-body" id="intel-strength"></div>
+      </div>
+
+      <!-- Offline Fallback -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">📴</span> Offline Fallback System</span>
+          <span class="badge badge-success">Ready</span>
+        </div>
+        <div class="card-body" id="intel-offline"></div>
+      </div>
+
+      <!-- Incentives -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><span class="icon">🏆</span> Incentive & Reputation System</span>
+        </div>
+        <div class="card-body" id="intel-incentives"></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+</main><!-- end app-main -->
+
+
+<!-- ═══════════════════════════════════════════════════════
+     MODALS
+═══════════════════════════════════════════════════════ -->
+
+<!-- SOS Modal -->
+<div class="modal-backdrop" id="modal-sos">
+  <div class="modal" style="max-width:400px;text-align:center">
+    <div style="font-size:60px;margin-bottom:12px;animation:sosPulse 1.5s infinite">🆘</div>
+    <h2 class="modal-title" style="justify-content:center">SOS Activated!</h2>
+    <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px">
+      Your GPS coordinates are being broadcast to all NGO coordinators in real-time.
+    </p>
+    <div style="background:rgba(231,76,60,0.1);border:1px solid rgba(231,76,60,0.3);border-radius:12px;padding:16px;margin-bottom:16px">
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">YOUR COORDINATES</div>
+      <div style="font-size:16px;font-weight:700;font-family:monospace" id="sos-coords">Fetching GPS...</div>
+    </div>
+    <div style="background:rgba(39,174,96,0.1);border:1px solid rgba(39,174,96,0.25);border-radius:10px;padding:12px;margin-bottom:20px;font-size:13px;color:var(--success)">
+      ✅ Priya Sharma (Coordinator) notified — help dispatched
+    </div>
+    <button class="btn btn-success btn-w-full btn-lg" onclick="closeModal('modal-sos');AppState.sosActive=false">
+      ✅ I'm Safe — Cancel SOS
+    </button>
+  </div>
+</div>
+
+<!-- Training Modal -->
+<div class="modal-backdrop" id="modal-training">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <h2 class="modal-title">📚 Just-in-Time Training</h2>
+      <button class="modal-close" onclick="closeModal('modal-training')">✕</button>
+    </div>
+    <div id="training-progress" class="swipe-card-progress" style="justify-content:center;margin-bottom:12px"></div>
+    <div id="training-content">
+      <div style="text-align:center;padding:40px;color:var(--text-muted)">Loading training module...</div>
+    </div>
+  </div>
+</div>
+
+<!-- Emotional Support Modal -->
+<div class="modal-backdrop" id="modal-support">
+  <div class="modal" style="max-width:480px;padding:0;overflow:hidden">
+    <div style="padding:20px 20px 0;display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <h2 class="modal-title" style="font-size:18px">💙 Emotional Support</h2>
+        <p style="font-size:12px;color:var(--text-secondary);margin-top:3px">Private AI space — just for you</p>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-support')">✕</button>
+    </div>
+    <div class="chat-messages scrollable" id="support-messages"></div>
+    <div class="chat-input-wrap">
+      <input class="chat-input" id="support-input" placeholder="How are you feeling..." onkeypress="if(event.key==='Enter')sendSupportMessage()">
+      <button class="btn btn-accent btn-icon" onclick="sendSupportMessage()">→</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<!-- Notification Drawer -->
+<div id="notif-drawer" class="hidden" style="position:fixed;top:68px;right:16px;width:380px;max-height:500px;background:var(--surface);border:1px solid var(--glass-border);border-radius:16px;z-index:10001;overflow:hidden;backdrop-filter:blur(24px);box-shadow:0 20px 60px rgba(0,0,0,0.6);display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--glass-border);flex-shrink:0">
+    <div style="font-size:15px;font-weight:700">🔔 Notifications</div>
+    <div style="display:flex;gap:8px">
+      <button onclick="NotifStore.clear()" style="background:transparent;border:1px solid var(--glass-border);color:var(--text-muted);padding:4px 10px;border-radius:8px;font-size:11px;cursor:pointer">Clear All</button>
+      <button onclick="toggleNotifDrawer()" style="background:transparent;border:none;color:var(--text-muted);font-size:18px;cursor:pointer;padding:0 4px">✕</button>
+    </div>
+  </div>
+  <div id="notif-list" style="overflow-y:auto;flex:1"></div>
+</div>
+
+<!-- Register Volunteer Modal -->
+<div class="modal-backdrop" id="modal-register">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <h2 class="modal-title">🦺 Register as Volunteer</h2>
+      <button class="modal-close" onclick="closeModal('modal-register')">✕</button>
+    </div>
+    <div style="padding:0 20px 20px;overflow-y:auto;max-height:70vh">
+      <div class="form-group">
+        <label class="form-label">Full Name *</label>
+        <input type="text" class="form-control" id="reg-name" placeholder="Your full name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number *</label>
+        <input type="tel" class="form-control" id="reg-phone" placeholder="+91 XXXXX XXXXX">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Skills (tap to select)</label>
+        <div id="reg-skills" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+          <button class="skill-pill" onclick="toggleSkillPill(this)" data-skill="Medical First Aid">🏥 Medical First Aid</button>
+          <button class="skill-pill" onclick="toggleSkillPill(this)" data-skill="Food Distribution">🍱 Food Distribution</button>
+          <button class="skill-pill" onclick="toggleSkillPill(this)" data-skill="Water Rescue">💧 Water Rescue</button>
+          <button class="skill-pill" onclick="toggleSkillPill(this)" data-skill="Shelter Setup">🏠 Shelter Setup</button>
+          <button class="skill-pill" onclick="toggleSkillPill(this)" data-skill="Logistics">📦 Logistics</button>
+          <button class="skill-pill" onclick="toggleSkillPill(this)" data-skill="Child Welfare">👶 Child Welfare</button>
+          <button class="skill-pill" onclick="toggleSkillPill(this)" data-skill="Community Outreach">🤝 Community Outreach</button>
+          <button class="skill-pill" onclick="toggleSkillPill(this)" data-skill="Counseling">💙 Counseling</button>
+        </div>
+      </div>
+      <div class="grid-2" style="gap:12px">
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Zone / Area</label>
+          <select class="form-control" id="reg-zone">
+            <option value="Dharavi, Mumbai">Dharavi</option>
+            <option value="Kurla East, Mumbai">Kurla East</option>
+            <option value="Bandra, Mumbai">Bandra</option>
+            <option value="Chembur, Mumbai">Chembur</option>
+            <option value="Sion, Mumbai">Sion</option>
+            <option value="Andheri, Mumbai">Andheri</option>
+            <option value="Thane">Thane</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Vehicle Type</label>
+          <select class="form-control" id="reg-vehicle">
+            <option value="None">🚶 None (Walk/Public)</option>
+            <option value="Motorcycle">🏍️ Motorcycle</option>
+            <option value="Car">🚗 Car</option>
+            <option value="Truck">🚛 Truck</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Emergency Contact Name</label>
+        <input type="text" class="form-control" id="reg-emergency" placeholder="Name of someone we can contact">
+      </div>
+      <div style="background:rgba(78,205,196,0.08);border:1px solid rgba(78,205,196,0.2);border-radius:10px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--text-secondary)">
+        ✅ Your data is stored locally and never shared without consent. You can deactivate your account at any time.
+      </div>
+      <button class="btn btn-primary btn-w-full btn-lg" onclick="registerVolunteer()">🦺 Join CrisisLink Network →</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════
+     PORTAL 5: HISTORY
+════════════════════════════════════ -->
+<section id="portal-history" class="portal">
+  <div class="portal-header">
+    <h1 class="portal-title">Request <span>History</span></h1>
+    <p class="portal-subtitle">Completed and resolved humanitarian requests — full timeline archive</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid-4 mb-lg" id="hist-stats"></div>
+
+  <!-- History List -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><span class="icon">📂</span> Resolved Requests</span>
+      <span class="badge badge-success">Auto-archived</span>
+    </div>
+    <div class="card-body scrollable" style="max-height:600px" id="hist-list"></div>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════
+     MODAL: REQUEST DETAIL
+════════════════════════════════════ -->
+<div class="modal-backdrop" id="modal-req-detail">
+  <div class="modal" style="max-width:680px;padding:0">
+    <div class="modal-header" style="padding:20px 24px">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="font-size:22px;font-weight:900;color:var(--accent)" id="req-detail-id">REQ-000</div>
+        <div style="font-size:13px;font-weight:700;padding:3px 10px;border-radius:20px;border:1px solid var(--glass-border)" id="req-detail-status">ACTIVE</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-req-detail')">✕</button>
+    </div>
+    <div style="padding:0 24px 24px;overflow-y:auto;max-height:75vh" id="req-detail-body"></div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════
+     MODAL: REST AUTHORIZATION REQUEST
+════════════════════════════════════ -->
+<div class="modal-backdrop" id="modal-rest-request">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header">
+      <h2 class="modal-title">⏸ Rest Period Authorization</h2>
+      <button class="modal-close" onclick="closeModal('modal-rest-request')">✕</button>
+    </div>
+    <div style="padding:0 20px 20px">
+      <div id="rest-modal-body">
+        <!-- Filled by JS -->
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px">
+        <button class="btn btn-ghost btn-lg" onclick="handleRestDecision(false)" id="rest-deny-btn">
+          ✅ Deny — Resume Duty
+        </button>
+        <button class="btn btn-warning btn-lg" onclick="handleRestDecision(true)" id="rest-grant-btn">
+          ⏸ Grant 15-Min Rest
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+═══════════════════════════════════════════════════════ -->
+<script src="js/notifications.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script src="js/beneficiary.js"></script>
+<script src="js/volunteer.js"></script>
+<script src="js/ngo.js"></script>
+<script src="js/intelligence.js"></script>
+
+</body>
+</html>
